@@ -1,9 +1,12 @@
 package com.jarvis.aviatoranalytics
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONArray
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -55,6 +61,24 @@ class MainActivity : ComponentActivity() {
 private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
     var entry by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var ocrText by remember { mutableStateOf("") }
+    var ocrStatus by remember { mutableStateOf("Escolha uma captura de tela para ler os multiplicadores.") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            ocrStatus = "Lendo imagem..."
+            try {
+                val image = InputImage.fromFilePath(context, uri)
+                recognizer.process(image)
+                    .addOnSuccessListener { result ->
+                        ocrText = result.text
+                        ocrStatus = if (result.text.isBlank()) "Nenhum texto foi encontrado. Tente outra captura." else "Leitura concluída. Confira o texto antes de importar."
+                    }
+                    .addOnFailureListener { ocrStatus = "Não foi possível ler essa imagem. Tente outra captura." }
+            } catch (_: Exception) { ocrStatus = "Não foi possível abrir a imagem selecionada." }
+        }
+    }
     val recent = rounds.takeLast(20).reversed()
     val average = if (rounds.isEmpty()) 0.0 else rounds.average()
     val low = rounds.count { it < 2.0 }
@@ -90,6 +114,31 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                     )
                     if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { imagePicker.launch("image/*") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("LER CAPTURA DE TELA (OCR)") }
+                    Text(ocrStatus, color = Muted, fontSize = 11.sp)
+                    if (ocrText.isNotBlank()) {
+                        Text(ocrText.take(700), color = Color.White, fontSize = 11.sp, maxLines = 5)
+                        OutlinedButton(
+                            onClick = {
+                                val matches = Regex("""(?i)(\d{1,6}[.,]\d{1,4})\s*x?""").findAll(ocrText)
+                                    .mapNotNull { it.groupValues[1].replace(",", ".").toDoubleOrNull() }
+                                    .filter { it >= 1.0 && it <= 1000000.0 }
+                                    .toList()
+                                if (matches.isEmpty()) {
+                                    ocrStatus = "Não encontrei multiplicadores. Digite manualmente."
+                                } else {
+                                    rounds.addAll(matches)
+                                    onSave()
+                                    ocrText = ""
+                                    ocrStatus = matches.size.toString() + " valores importados. Confira o histórico."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("IMPORTAR VALORES LIDOS") }
+                    }
                     Button(
                         onClick = {
                             val parsed = entry.trim().replace(",", ".").toDoubleOrNull()
