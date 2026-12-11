@@ -177,13 +177,26 @@ class OverlayCaptureService : Service() {
                                 mid -> "2–9,99x"
                                 else -> "10x+"
                             }
-                            val tip = if (recent.size < 20) {
-                                "Aguardando 20 rodadas para formar uma amostra"
-                            } else {
-                                "Histórico mais frequente: $band ($dominant%). Sem sinal confiável de entrada; aguarde a próxima rodada."
+                            val last20 = recent.takeLast(20)
+                            val hitRate2x = if (last20.isEmpty()) 0 else
+                                last20.count { it >= 2.0 } * 100 / last20.size
+                            val lastThree = recent.takeLast(3)
+                            val threeLowInRow = lastThree.size == 3 && lastThree.all { it < 2.0 }
+                            val decision = when {
+                                recent.size < 30 -> "NÃO ENTRAR"
+                                threeLowInRow -> "NÃO ENTRAR"
+                                last20.size == 20 && hitRate2x >= 70 -> "ENTRAR"
+                                else -> "NÃO ENTRAR"
                             }
-                            updateOverlay("JARVIS • rodada lida: $value×\\nESTIMATIVA ESTATÍSTICA: $band\\nDICA EM TEMPO REAL: $tip\\nFrequência recente: $dominant% em ${recent.size} rodadas\\nNão prevê o próximo resultado")
-                            announce("JARVIS. Rodada lida: $value vezes. Dica em tempo real: $tip. Isso é análise do histórico, não previsão do próximo resultado.")
+                            val reason = when {
+                                recent.size < 30 -> "amostra insuficiente: preciso de 30 rodadas"
+                                threeLowInRow -> "três resultados recentes abaixo de 2x"
+                                last20.size == 20 && hitRate2x >= 70 -> "14 ou mais das últimas 20 rodadas ficaram em 2x ou mais"
+                                else -> "histórico recente não atingiu o critério estatístico definido"
+                            }
+                            val tip = "$decision — $reason. Isso não prevê a próxima rodada."
+                            updateOverlay("JARVIS • rodada lida: $value×\\nSINAL: $decision\\nMOTIVO: $reason\\nFrequência histórica 2x+ nas últimas 20: $hitRate2x%\\nAnálise estatística, não garantia")
+                            announce("JARVIS. Rodada lida: $value vezes. Sinal: $decision. Motivo: $reason. Atenção: isso não prevê nem garante o próximo resultado.")
                         }
                     }
                 }
