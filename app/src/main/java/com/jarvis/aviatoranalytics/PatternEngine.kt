@@ -140,6 +140,6 @@ object PatternEngine {
             best.matches == 0 -> "nenhuma ocorrência histórica comparável encontrada"
             else -> "melhor histórico: ${best.matches} casos e ${best.hitRate}% em 2,00x+; critério mínimo: $needed"
         }
-        return PatternAnalysis(bestKey, label(bestKey), best.matches, best.hitRate, 1.50, false, reason)
+        return PatternAnalysis(bestKey, label(bestKey), best.matches, best.hitRate, 2.00, false, reason)
     }
 }
