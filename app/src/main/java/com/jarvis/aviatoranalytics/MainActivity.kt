@@ -149,7 +149,7 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("AUTOPILOTO — MODO SIMULADO", color = Color(0xFF76D7A5), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("AUTOPILOTO — DUAS ENTRADAS SIMULADAS", color = Color(0xFF76D7A5), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     Text("Entrada e retirada virtuais; nenhuma aposta real é enviada.", color = Muted, fontSize = 10.sp)
                                 }
                                 Switch(checked = autopilotEnabled, onCheckedChange = {
@@ -157,7 +157,7 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                                     autopilotPrefs.edit().putBoolean("enabled", it).apply()
                                 })
                             }
-                            Text("Parâmetros: saldo fictício R$100 • entrada R$1 • retirada simulada em 2,00x • limite diário de perda/lucro R$10.", color = Color.White, fontSize = 10.sp)
+                            Text("Estratégia simulada por rodada: R$3 com retirada em 2,00x + R$7 com retirada em 1,30x. Total R$10 por rodada; limite diário de perda/lucro R$10. Sem apostas reais.", color = Color.White, fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
