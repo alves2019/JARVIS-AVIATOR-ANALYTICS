@@ -91,7 +91,7 @@ object PatternEngine {
             val sameTrend = type != "P3" || trend(sample) == trendName
             if (sameBuckets && sameTrend) outcomes.add(values[end + 1])
         }
-        val hits = outcomes.count { it >= 1.50 }
+        val hits = outcomes.count { it >= 2.00 }
         val rate = if (outcomes.isEmpty()) 0 else (hits * 100.0 / outcomes.size).roundToInt()
         return Stats(outcomes.size, rate)
     }
@@ -99,7 +99,7 @@ object PatternEngine {
     fun analyze(values: List<Double>, requestedKey: String? = null): PatternAnalysis {
         if (values.size < 30) {
             val key = requestedKey ?: exactKey(values)
-            return PatternAnalysis(key, label(key), 0, 0, 1.50, false,
+            return PatternAnalysis(key, label(key), 0, 0, 2.00, false,
                 "histórico insuficiente: são necessárias pelo menos 30 rodadas")
         }
 
@@ -126,8 +126,8 @@ object PatternEngine {
                 else -> Int.MAX_VALUE to 101
             }
             if (stats.matches >= requirements.first && stats.hitRate >= requirements.second) {
-                val reason = "${stats.matches} ocorrências históricas; ${stats.hitRate}% dos resultados seguintes atingiram 1,50x+"
-                return PatternAnalysis(key, label(key), stats.matches, stats.hitRate, 1.50, true, reason)
+                val reason = "${stats.matches} ocorrências históricas; ${stats.hitRate}% dos resultados seguintes atingiram 2,00x+"
+                return PatternAnalysis(key, label(key), stats.matches, stats.hitRate, 2.00, true, reason)
             }
         }
 
@@ -138,7 +138,7 @@ object PatternEngine {
         }
         val reason = when {
             best.matches == 0 -> "nenhuma ocorrência histórica comparável encontrada"
-            else -> "melhor histórico: ${best.matches} casos e ${best.hitRate}% em 1,50x+; critério mínimo: $needed"
+            else -> "melhor histórico: ${best.matches} casos e ${best.hitRate}% em 2,00x+; critério mínimo: $needed"
         }
         return PatternAnalysis(bestKey, label(bestKey), best.matches, best.hitRate, 1.50, false, reason)
     }
