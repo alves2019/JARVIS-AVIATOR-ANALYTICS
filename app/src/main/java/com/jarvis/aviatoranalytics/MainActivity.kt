@@ -1,6 +1,10 @@
 package com.jarvis.aviatoranalytics
 
 import android.content.Context
+import android.content.Intent
+import android.app.Activity
+import android.media.projection.MediaProjectionManager
+import android.provider.Settings
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -64,6 +68,24 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
     var ocrText by remember { mutableStateOf("") }
     var ocrStatus by remember { mutableStateOf("Escolha uma captura de tela para ler os multiplicadores.") }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val serviceIntent = Intent(context, OverlayCaptureService::class.java).apply {
+                putExtra(OverlayCaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(OverlayCaptureService.EXTRA_RESULT_DATA, result.data)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) context.startForegroundService(serviceIntent)
+            else context.startService(serviceIntent)
+        }
+    }
+    fun requestAutomaticScanner() {
+        if (!Settings.canDrawOverlays(context)) {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+        } else {
+            val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projectionLauncher.launch(manager.createScreenCaptureIntent())
+        }
+    }
     val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -115,6 +137,11 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                     Text("SCANNER DE RODADAS", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Text("Registre os multiplicadores exibidos no jogo. O JARVIS calcula estatísticas do histórico informado; não prevê o próximo resultado.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = { requestAutomaticScanner() }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF76D7A5), contentColor = Navy)
+                    ) { Text("ATIVAR SCANNER AUTOMÁTICO FLUTUANTE", fontWeight = FontWeight.Bold) }
+                    Text("Autorize a sobreposição e a captura de tela quando o Android solicitar.", color = Muted, fontSize = 10.sp)
                     Spacer(Modifier.height(14.dp))
                     OutlinedTextField(
                         value = entry, onValueChange = { entry = it; error = "" },
