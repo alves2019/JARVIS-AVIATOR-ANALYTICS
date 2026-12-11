@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "JarvisAviator"
-include(":aplicativo")
+include(":app")
