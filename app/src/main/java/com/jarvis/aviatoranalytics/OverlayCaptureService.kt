@@ -166,7 +166,7 @@ class OverlayCaptureService : Service() {
                                 mid -> "2–9,99x"
                                 else -> "10x+"
                             }
-                            updateOverlay("JARVIS • $value×\nHistórico: ${recent.size} | Faixa mais frequente: $band ($dominant%)\nEstimativa estatística, não garantia")
+                            updateOverlay("JARVIS • rodada lida: $value×\nESTIMATIVA PRÓXIMA: $band\nFrequência recente: $dominant% em ${recent.size} rodadas\nNão é previsão garantida")
                         }
                     }
                 }
