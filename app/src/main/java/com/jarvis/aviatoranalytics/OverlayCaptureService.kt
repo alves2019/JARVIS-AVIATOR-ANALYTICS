@@ -177,8 +177,13 @@ class OverlayCaptureService : Service() {
                                 mid -> "2–9,99x"
                                 else -> "10x+"
                             }
-                            updateOverlay("JARVIS • rodada lida: $value×\nESTIMATIVA PRÓXIMA: $band\nFrequência recente: $dominant% em ${recent.size} rodadas\nNão é previsão garantida")
-                            announce("JARVIS. Rodada lida: $value vezes. Estimativa estatística para a próxima rodada: faixa $band, com frequência histórica de $dominant por cento nas últimas ${recent.size} rodadas. Não é garantia.")
+                            val tip = if (recent.size < 20) {
+                                "Aguardando 20 rodadas para formar uma amostra"
+                            } else {
+                                "Histórico mais frequente: $band ($dominant%). Sem sinal confiável de entrada; aguarde a próxima rodada."
+                            }
+                            updateOverlay("JARVIS • rodada lida: $value×\\nESTIMATIVA ESTATÍSTICA: $band\\nDICA EM TEMPO REAL: $tip\\nFrequência recente: $dominant% em ${recent.size} rodadas\\nNão prevê o próximo resultado")
+                            announce("JARVIS. Rodada lida: $value vezes. Dica em tempo real: $tip. Isso é análise do histórico, não previsão do próximo resultado.")
                         }
                     }
                 }
