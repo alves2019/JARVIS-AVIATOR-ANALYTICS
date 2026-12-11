@@ -136,7 +136,7 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     Text("SCANNER DE RODADAS", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
-                    Text("Registre os multiplicadores exibidos no jogo. O JARVIS calcula estatísticas do histórico informado; não prevê o próximo resultado.", color = Muted, fontSize = 12.sp)
+                    Text("O JARVIS acompanha as rodadas e calcula uma estimativa por faixa usando as frequências recentes. Isso não revela nem garante o próximo multiplicador.", color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = { requestAutomaticScanner() }, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF76D7A5), contentColor = Navy)
@@ -215,15 +215,16 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                    Text("ANÁLISE DAS PRÓXIMAS RODADAS", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("ESTIMATIVA ESTATÍSTICA — PRÓXIMA RODADA", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
-                    Text("Faixa mais frequente nas últimas $sampleSize rodadas: $mostFrequentBand", color = Color.White, fontSize = 13.sp)
+                    Text(if (sampleSize == 0) "Aguardando rodadas para calcular as faixas." else "Faixa com maior frequência histórica: $mostFrequentBand", color = Color.White, fontSize = 13.sp)
+                    Text(if (sampleSize == 0) "Sem dados" else "Estimativa baseada nas últimas $sampleSize rodadas: abaixo de 2x $pctLow% • 2x–9,99x $pctMid% • 10x+ $pctHigh%", color = Gold, fontSize = 12.sp)
                     Spacer(Modifier.height(5.dp))
                     Text("Abaixo de 2,00x: $pctLow%  •  2,00x–9,99x: $pctMid%  •  10,00x+: $pctHigh%", color = Muted, fontSize = 11.sp)
                     Spacer(Modifier.height(5.dp))
                     Text(
                         if (sampleSize < 30) "Amostra pequena: registre pelo menos 30 rodadas para uma leitura histórica mais estável."
-                        else "Base: até 100 rodadas recentes. Frequências históricas não determinam nem garantem o próximo resultado.",
+                        else "Base: até 100 rodadas recentes. São frequências observadas, não uma previsão confiável: cada rodada pode ser independente.",
                         color = Muted, fontSize = 11.sp
                     )
                 }
