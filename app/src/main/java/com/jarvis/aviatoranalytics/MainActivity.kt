@@ -157,7 +157,7 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                                     autopilotPrefs.edit().putBoolean("enabled", it).apply()
                                 })
                             }
-                            Text("Estratégia simulada por rodada: R$3 com retirada em 2,00x + R$7 com retirada em 1,30x. Total R$10 por rodada; limite diário de perda/lucro R$10. Sem apostas reais.", color = Color.White, fontSize = 10.sp)
+                            Text("Estratégia somente simulada por rodada: R$3 com alvo de 2,00x + R$7 com alvo de 1,30x. Exposição simulada: R$10 por rodada. Trava diária: perda máxima planejada de R$50 e meta de ganho de R$200; ao atingir os limites, novas rodadas simuladas são interrompidas. Nenhuma aposta real é enviada.", color = Color.White, fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
