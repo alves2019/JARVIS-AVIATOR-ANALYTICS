@@ -138,12 +138,12 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                 Column(Modifier.padding(16.dp)) {
                     Text("SCANNER DE RODADAS", color = Gold, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
-                    Text("O JARVIS acompanha as rodadas e calcula uma estimativa por faixa usando as frequências recentes. Isso não revela nem garante o próximo multiplicador.", color = Muted, fontSize = 12.sp)
+                    Text("O scanner usa a captura de tela do Android e OCR para ler multiplicadores visíveis em diferentes aplicativos e sites. Funciona quando os resultados estão legíveis na tela; telas protegidas ou gráficos sem texto podem não ser reconhecidos. As estimativas são estatísticas, não garantias.", color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = { requestAutomaticScanner() }, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF76D7A5), contentColor = Navy)
                     ) { Text("ATIVAR SCANNER AUTOMÁTICO FLUTUANTE", fontWeight = FontWeight.Bold) }
-                    Text("Autorize a sobreposição e a captura de tela quando o Android solicitar.", color = Muted, fontSize = 10.sp)
+                    Text("Escolha compartilhar a tela inteira. O scanner não depende de um site específico; mantenha o histórico de multiplicadores visível.", color = Muted, fontSize = 10.sp)
                     Spacer(Modifier.height(10.dp))
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF182F2A)), shape = RoundedCornerShape(12.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
