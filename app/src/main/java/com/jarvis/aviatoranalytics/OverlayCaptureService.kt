@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.TextView
@@ -27,6 +28,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONArray
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.Locale
 
 class OverlayCaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -38,6 +40,8 @@ class OverlayCaptureService : Service() {
     private val processing = AtomicBoolean(false)
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private var lastSequenceSignature = ""
+    private var textToSpeech: TextToSpeech? = null
+    @Volatile private var speechReady = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -88,6 +92,13 @@ class OverlayCaptureService : Service() {
             return
         }
         thread = HandlerThread("JarvisScreenReader").also { it.start() }
+        textToSpeech = TextToSpeech(applicationContext) { status ->
+            speechReady = status == TextToSpeech.SUCCESS
+            if (speechReady) {
+                textToSpeech?.language = Locale("pt", "BR")
+                textToSpeech?.setSpeechRate(1.0f)
+            }
+        }
         showOverlay()
         val metrics = resources.displayMetrics
         reader = ImageReader.newInstance(metrics.widthPixels, metrics.heightPixels, PixelFormat.RGBA_8888, 2)
@@ -167,6 +178,7 @@ class OverlayCaptureService : Service() {
                                 else -> "10x+"
                             }
                             updateOverlay("JARVIS • rodada lida: $value×\nESTIMATIVA PRÓXIMA: $band\nFrequência recente: $dominant% em ${recent.size} rodadas\nNão é previsão garantida")
+                            announce("JARVIS. Rodada lida: $value vezes. Estimativa estatística para a próxima rodada: faixa $band, com frequência histórica de $dominant por cento nas últimas ${recent.size} rodadas. Não é garantia.")
                         }
                     }
                 }
@@ -176,6 +188,17 @@ class OverlayCaptureService : Service() {
                 bitmap.recycle()
                 processing.set(false)
             }
+    }
+
+    private fun announce(message: String) {
+        if (speechReady) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "jarvis_round_announcement")
+            } else {
+                @Suppress("DEPRECATION")
+                textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null)
+            }
+        }
     }
 
     private fun showOverlay() {
@@ -216,6 +239,9 @@ class OverlayCaptureService : Service() {
         try { reader?.close() } catch (_: Exception) { }
         try { projection?.stop() } catch (_: Exception) { }
         try { overlay?.let { windowManager?.removeView(it) } } catch (_: Exception) { }
+        try { textToSpeech?.stop(); textToSpeech?.shutdown() } catch (_: Exception) { }
+        textToSpeech = null
+        speechReady = false
         thread?.quitSafely()
         super.onDestroy()
     }
