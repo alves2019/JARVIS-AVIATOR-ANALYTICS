@@ -1,97 +1,165 @@
-
 package com.jarvis.aviatoranalytics
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private val Navy = Color(0xFF10141D)
+private val Panel = Color(0xFF202938)
+private val Gold = Color(0xFFFFC857)
+private val Muted = Color(0xFF9EABBD)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        val saved = getSharedPreferences("jarvis_data", Context.MODE_PRIVATE)
+        val history = mutableStateListOf<Double>()
+        val array = JSONArray(saved.getString("rounds", "[]"))
+        for (i in 0 until array.length()) {
+            val value = array.optDouble(i, Double.NaN)
+            if (value.isFinite() && value >= 1.0) history.add(value)
+        }
         setContent {
-            JarvisScreen()
+            JarvisScreen(
+                rounds = history,
+                onSave = {
+                    val json = JSONArray()
+                    history.forEach { json.put(it) }
+                    saved.edit().putString("rounds", json.toString()).apply()
+                }
+            )
         }
     }
 }
 
 @Composable
-fun JarvisScreen() {
-    val background = Color(0xFF10141D)
-    val gold = Color(0xFFFFC857)
+private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
+    var entry by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    val recent = rounds.takeLast(20).reversed()
+    val average = if (rounds.isEmpty()) 0.0 else rounds.average()
+    val low = rounds.count { it < 2.0 }
+    val medium = rounds.count { it >= 2.0 && it < 10.0 }
+    val high = rounds.count { it >= 10.0 }
+    val lowPercent = if (rounds.isEmpty()) 0 else (low * 100.0 / rounds.size).roundToInt()
+    val lastFive = rounds.takeLast(5)
+    val lastFiveAverage = if (lastFive.isEmpty()) 0.0 else lastFive.average()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(background)
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "JARVIS",
-            color = gold,
-            fontSize = 34.sp
-        )
-
-        Text(
-            text = "AVIATOR ANALYTICS",
-            color = Color.White
-        )
-
-        Spacer(modifier = Modifier.height(35.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFF202938)
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-                Text(
-                    text = "PATTERN SCANNER",
-                    color = gold
-                )
-
-                Spacer(modifier = Modifier.height(15.dp))
-
-                Text(
-                    text = "Aguardando leitura da tela...",
-                    color = Color.White
-                )
-
-                Spacer(modifier = Modifier.height(15.dp))
-
-                Text(
-                    text = "Análise estatística: aguardando dados",
-                    color = Color.LightGray
-                )
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Gold, background = Navy, surface = Panel,
+        onPrimary = Navy, onBackground = Color.White, onSurface = Color.White
+    )) {
+        Column(Modifier.fillMaxSize().background(Navy).padding(18.dp)) {
+            Text("JARVIS", color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+            Text("AVIATOR ANALYTICS", color = Color.White, fontSize = 13.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.height(18.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("SCANNER DE RODADAS", color = Gold, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Registre os multiplicadores exibidos no jogo. O JARVIS calcula estatísticas do histórico informado; não prevê o próximo resultado.", color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = entry, onValueChange = { entry = it; error = "" },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Multiplicador (ex.: 2,35)") },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedBorderColor = Gold, unfocusedBorderColor = Muted,
+                            focusedLabelColor = Gold, unfocusedLabelColor = Muted
+                        )
+                    )
+                    if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            val parsed = entry.trim().replace(",", ".").toDoubleOrNull()
+                            if (parsed == null || !parsed.isFinite() || parsed < 1.0 || parsed > 1000000.0) {
+                                error = "Digite um multiplicador válido, a partir de 1,00x."
+                            } else {
+                                rounds.add(parsed); onSave(); entry = ""; error = ""
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Navy)
+                    ) { Text("ADICIONAR RODADA", fontWeight = FontWeight.Bold) }
+                }
             }
+            Spacer(Modifier.height(14.dp))
+            Text("RESUMO ESTATÍSTICO", color = Gold, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatCard("Rodadas", rounds.size.toString(), Modifier.weight(1f))
+                StatCard("Média geral", if (rounds.isEmpty()) "—" else String.format(Locale.US, "%.2fx", average), Modifier.weight(1f))
+                StatCard("Média últimas 5", if (lastFive.isEmpty()) "—" else String.format(Locale.US, "%.2fx", lastFiveAverage), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                    Text("Distribuição do histórico", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Abaixo de 2,00x: $low ($lowPercent%)", color = Color(0xFFFF8585), fontSize = 13.sp)
+                    Text("De 2,00x a 9,99x: $medium", color = Gold, fontSize = 13.sp)
+                    Text("10,00x ou mais: $high", color = Color(0xFF76D7A5), fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("ÚLTIMAS RODADAS", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { rounds.clear(); onSave() }, enabled = rounds.isNotEmpty()) {
+                    Text("LIMPAR", color = Color(0xFFFF8585))
+                }
+            }
+            if (recent.isEmpty()) {
+                Text("Nenhuma rodada registrada ainda.", color = Muted, fontSize = 13.sp)
+            } else {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itemsIndexed(recent) { index, value ->
+                        Row(
+                            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("#${rounds.size - index}", color = Muted, modifier = Modifier.weight(1f))
+                            Text(String.format(Locale.US, "%.2fx", value), color = when {
+                                value < 2.0 -> Color(0xFFFF8585)
+                                value < 10.0 -> Gold
+                                else -> Color(0xFF76D7A5)
+                            }, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Text("Estatística descritiva. Resultados aleatórios não são previsíveis.", color = Muted, fontSize = 10.sp)
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(25.dp))
-
-        Button(onClick = {}) {
-            Text("INICIAR SCANNER")
+@Composable
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(13.dp)) {
+        Column(Modifier.padding(11.dp)) {
+            Text(label, color = Muted, fontSize = 10.sp)
+            Spacer(Modifier.height(5.dp))
+            Text(value, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "Análises experimentais, sem garantia de previsão.",
-            color = Color.Gray,
-            fontSize = 12.sp
-        )
     }
 }
