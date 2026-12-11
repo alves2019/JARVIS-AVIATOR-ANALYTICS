@@ -189,10 +189,10 @@ class OverlayCaptureService : Service() {
                                     voiceText = "JARVIS. Sinal cancelado. O padrão perdeu validade."
                                 } else if (pendingEntryCountdown == 0) {
                                     entryAnnouncedForNextRound = true
-                                    analysisText = "ENTRADA CONFIRMADA PARA A PRÓXIMA RODADA (duas à frente da vela-base)\\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)}x\\nPadrão: ${recheck.label}\\nBase: ${recheck.matches} casos; ${recheck.hitRate}% atingiram 1,50x+"
+                                    analysisText = "ENTRADA CONFIRMADA PARA A PRÓXIMA RODADA (duas à frente da vela-base)\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)}x\nPadrão: ${recheck.label}\nBase: ${recheck.matches} casos; ${recheck.hitRate}% atingiram 1,50x+"
                                     voiceText = "JARVIS. Entrada confirmada para a próxima rodada, que é duas rodadas à frente da vela-base. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)} vezes. Isso é uma estimativa histórica, não uma garantia."
                                 } else {
-                                    analysisText = "PADRÃO EM CONFIRMAÇÃO — falta uma rodada completa. Entrada prevista para a segunda rodada à frente.\\n${recheck.label}"
+                                    analysisText = "PADRÃO EM CONFIRMAÇÃO — falta uma rodada completa. Entrada prevista para a segunda rodada à frente.\n${recheck.label}"
                                     voiceText = "JARVIS. Primeira rodada de espera concluída. Falta uma rodada. A entrada será na segunda rodada à frente."
                                 }
                             } else if (entryAnnouncedForNextRound) {
@@ -202,7 +202,7 @@ class OverlayCaptureService : Service() {
                                     analysisText = "SINAL INVALIDADO — não entrar. O padrão deixou de atender aos critérios."
                                     voiceText = "JARVIS. Sinal invalidado. Não entrar nesta rodada."
                                 } else {
-                                    analysisText = "RODADA DE ENTRADA OBSERVADA: $value×\\nAlvo estatístico observado: ${String.format(Locale.US, "%.2f", check.target)}x. Confira o resultado real."
+                                    analysisText = "RODADA DE ENTRADA OBSERVADA: $value×\nAlvo estatístico observado: ${String.format(Locale.US, "%.2f", check.target)}x. Confira o resultado real."
                                     voiceText = "JARVIS. Rodada de entrada observada: $value vezes. Alvo estimado era ${String.format(Locale.US, "%.2f", check.target)} vezes."
                                 }
                                 entryAnnouncedForNextRound = false
@@ -212,16 +212,16 @@ class OverlayCaptureService : Service() {
                                 if (analysis.ready) {
                                     pendingPatternKey = analysis.key
                                     pendingEntryCountdown = 1
-                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 1,50x+.\\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
+                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 1,50x+.\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
                                     voiceText = "JARVIS. Padrão identificado: ${analysis.label}. Vou aguardar uma rodada completa. Entrada prevista para a segunda rodada à frente. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)} vezes."
                                 } else {
-                                    analysisText = "AGUARDANDO PADRÃO — ${analysis.reason}.\\nNão há entrada confirmada."
+                                    analysisText = "AGUARDANDO PADRÃO — ${analysis.reason}.\nNão há entrada confirmada."
                                     voiceText = "JARVIS. Sem entrada confirmada. ${analysis.reason}."
                                 }
                             }
                             val recent20 = latest.takeLast(20)
                             val hitRate2x = if (recent20.isEmpty()) 0 else recent20.count { it >= 2.0 } * 100 / recent20.size
-                            updateOverlay("JARVIS • rodada lida: $value×\\n$analysisText\\nFrequência 2x+ nas últimas 20: $hitRate2x%\\nEstimativa histórica, sem garantia")
+                            updateOverlay("JARVIS • rodada lida: $value×\n$analysisText\nFrequência 2x+ nas últimas 20: $hitRate2x%\nEstimativa histórica, sem garantia")
                             announce(voiceText)
                         }
                     }
