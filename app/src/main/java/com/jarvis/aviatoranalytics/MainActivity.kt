@@ -157,7 +157,7 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                                     autopilotPrefs.edit().putBoolean("enabled", it).apply()
                                 })
                             }
-                            Text("Parâmetros: saldo fictício R$100 • entrada R$1 • retirada em 1,50x • limite diário de perda/lucro R$10.", color = Color.White, fontSize = 10.sp)
+                            Text("Parâmetros: saldo fictício R$100 • entrada R$1 • retirada simulada em 2,00x • limite diário de perda/lucro R$10.", color = Color.White, fontSize = 10.sp)
                         }
                     }
                     Spacer(Modifier.height(14.dp))
