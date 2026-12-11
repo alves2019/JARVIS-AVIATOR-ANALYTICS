@@ -10,7 +10,7 @@ object AutoPilotEngine {
     private const val FILE = "jarvis_autopilot"
     private const val START_BALANCE = 100.0
     private const val STAKE = 1.0
-    private const val TARGET = 1.50
+    private const val TARGET = 2.00
     private const val DAILY_LOSS_LIMIT = 10.0
     private const val DAILY_PROFIT_LIMIT = 10.0
 
