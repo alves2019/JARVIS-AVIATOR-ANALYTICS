@@ -5,12 +5,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Paper trading only: never clicks a betting website or handles real money. */
+/** Simulação (paper trading) de duas entradas; não envia apostas reais. */
 object AutoPilotEngine {
     private const val FILE = "jarvis_autopilot"
     private const val START_BALANCE = 100.0
-    private const val STAKE = 1.0
-    private const val TARGET = 2.00
+    private const val STAKE_ONE = 3.0
+    private const val TARGET_ONE = 2.00
+    private const val STAKE_TWO = 7.0
+    private const val TARGET_TWO = 1.30
     private const val DAILY_LOSS_LIMIT = 10.0
     private const val DAILY_PROFIT_LIMIT = 10.0
 
@@ -23,26 +25,36 @@ object AutoPilotEngine {
             prefs.edit().putString("day", today).putFloat("daily_pnl", 0f).putBoolean("stopped", false).apply()
         }
         if (prefs.getBoolean("stopped", false)) return summary(prefs, "LIMITE DIÁRIO ATINGIDO — simulação pausada.")
+
+        val totalStake = STAKE_ONE + STAKE_TWO
         val balance = prefs.getFloat("balance", START_BALANCE.toFloat()).toDouble()
         val daily = prefs.getFloat("daily_pnl", 0f).toDouble()
-        if (balance < STAKE) {
+        if (balance < totalStake) {
             prefs.edit().putBoolean("stopped", true).apply()
-            return summary(prefs, "SALDO SIMULADO INSUFICIENTE — pausado.")
+            return summary(prefs, "SALDO SIMULADO INSUFICIENTE — rodada de R$ 10,00 não simulada.")
         }
-        val profit = if (multiplier >= TARGET) STAKE * (TARGET - 1.0) else -STAKE
-        val nextBalance = balance + profit
-        val nextDaily = daily + profit
-        val trades = prefs.getInt("trades", 0) + 1
-        val wins = prefs.getInt("wins", 0) + if (profit > 0) 1 else 0
-        val losses = prefs.getInt("losses", 0) + if (profit < 0) 1 else 0
-        val stop = nextDaily <= -DAILY_LOSS_LIMIT || nextDaily >= DAILY_PROFIT_LIMIT
+
+        val firstWin = multiplier >= TARGET_ONE
+        val secondWin = multiplier >= TARGET_TWO
+        val firstPnl = if (firstWin) STAKE_ONE * (TARGET_ONE - 1.0) else -STAKE_ONE
+        val secondPnl = if (secondWin) STAKE_TWO * (TARGET_TWO - 1.0) else -STAKE_TWO
+        val pnl = firstPnl + secondPnl
+        val nextBalance = balance + pnl
+        val nextDaily = daily + pnl
+        val rounds = prefs.getInt("rounds", 0) + 1
+        val wins = prefs.getInt("wins", 0) + (if (firstWin) 1 else 0) + (if (secondWin) 1 else 0)
+        val losses = prefs.getInt("losses", 0) + (if (firstWin) 0 else 1) + (if (secondWin) 0 else 1)
+        val stop = nextDaily <= -DAILY_LOSS_LIMIT || nextDaily >= DAILY_PROFIT_LIMIT || nextBalance < totalStake
         prefs.edit().putFloat("balance", nextBalance.toFloat()).putFloat("daily_pnl", nextDaily.toFloat())
-            .putInt("trades", trades).putInt("wins", wins).putInt("losses", losses)
+            .putInt("rounds", rounds).putInt("wins", wins).putInt("losses", losses)
             .putBoolean("stopped", stop).apply()
-        val outcome = if (profit > 0) "VITÓRIA SIMULADA" else "PERDA SIMULADA"
-        val stopText = if (stop) " LIMITE DIÁRIO ATINGIDO; novas simulações pausadas." else ""
-        return "$outcome • resultado ${String.format(Locale.US, "%.2f", multiplier)}x; P/L ${money(profit)}. " +
-            "Saldo fictício ${money(nextBalance)}; hoje ${money(nextDaily)}; operações $trades (V $wins / D $losses).$stopText"
+
+        val firstText = if (firstWin) "R$ 3,00 atingiu 2,00x (+R$ 3,00)" else "R$ 3,00 não atingiu 2,00x (-R$ 3,00)"
+        val secondText = if (secondWin) "R$ 7,00 atingiu 1,30x (+R$ 2,10)" else "R$ 7,00 não atingiu 1,30x (-R$ 7,00)"
+        val stopText = if (stop) " LIMITE DIÁRIO/SALDO ATINGIDO; simulação pausada." else ""
+        return "SIMULAÇÃO • ${String.format(Locale.US, "%.2f", multiplier)}x\n$firstText\n$secondText\n" +
+            "P/L da rodada: ${money(pnl)}; saldo fictício: ${money(nextBalance)}; hoje: ${money(nextDaily)}. " +
+            "Rodadas $rounds; acertos $wins; perdas $losses.$stopText"
     }
 
     private fun summary(prefs: android.content.SharedPreferences, prefix: String): String {
