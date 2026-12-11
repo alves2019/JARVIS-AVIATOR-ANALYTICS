@@ -37,7 +37,7 @@ class OverlayCaptureService : Service() {
     private var windowManager: WindowManager? = null
     private val processing = AtomicBoolean(false)
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-    private var lastValue = ""
+    private var lastSequenceSignature = ""
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -138,21 +138,36 @@ class OverlayCaptureService : Service() {
                 val values = Regex("""(?i)(?<![\d.])(\d{1,5}[.,]\d{1,2})\s*x""")
                     .findAll(result.text)
                     .map { it.groupValues[1].replace(',', '.') }
-                    .distinct()
                     .toList()
                 if (values.isNotEmpty()) {
-                    val value = values.last()
-                    if (value != lastValue) {
-                        lastValue = value
+                    // Compare the visible sequence so equal consecutive multipliers can be detected.
+                    val sequence = values.takeLast(8)
+                    val signature = sequence.joinToString("|")
+                    if (signature != lastSequenceSignature) {
+                        lastSequenceSignature = signature
+                        val value = sequence.last()
+                        val number = value.toDoubleOrNull()
                         val prefs = getSharedPreferences("jarvis_data", MODE_PRIVATE)
                         val rounds = JSONArray(prefs.getString("rounds", "[]"))
-                        val number = value.toDoubleOrNull()
-                        if (number != null && number >= 1.0) {
+                        if (number != null && number >= 1.0 && number <= 1000000.0) {
                             rounds.put(number)
                             while (rounds.length() > 2000) rounds.remove(0)
                             prefs.edit().putString("rounds", rounds.toString()).apply()
+                            val recent = (0 until rounds.length()).mapNotNull { i ->
+                                rounds.optDouble(i).takeIf { n -> n.isFinite() }
+                            }.takeLast(100)
+                            val total = recent.size.coerceAtLeast(1)
+                            val under2 = recent.count { it < 2.0 } * 100 / total
+                            val mid = recent.count { it >= 2.0 && it < 10.0 } * 100 / total
+                            val over10 = recent.count { it >= 10.0 } * 100 / total
+                            val dominant = maxOf(under2, mid, over10)
+                            val band = when (dominant) {
+                                under2 -> "<2x"
+                                mid -> "2–9,99x"
+                                else -> "10x+"
+                            }
+                            updateOverlay("JARVIS • $value×\nHistórico: ${recent.size} | Faixa mais frequente: $band ($dominant%)\nEstimativa estatística, não garantia")
                         }
-                        updateOverlay("JARVIS • $value×\nRodada detectada automaticamente")
                     }
                 }
             }
