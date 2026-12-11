@@ -40,6 +40,10 @@ class OverlayCaptureService : Service() {
     private val processing = AtomicBoolean(false)
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     private var lastSequenceSignature = ""
+    // After detecting round N, wait for N+1 and signal entry for N+2.
+    private var pendingEntryCountdown = 0
+    private var pendingPatternKey: String? = null
+    private var entryAnnouncedForNextRound = false
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var speechReady = false
 
@@ -165,38 +169,60 @@ class OverlayCaptureService : Service() {
                             while (rounds.length() > 2000) rounds.remove(0)
                             prefs.edit().putString("rounds", rounds.toString()).apply()
                             val recent = (0 until rounds.length()).mapNotNull { i ->
-                                rounds.optDouble(i).takeIf { n -> n.isFinite() }
-                            }.takeLast(100)
-                            val total = recent.size.coerceAtLeast(1)
-                            val under2 = recent.count { it < 2.0 } * 100 / total
-                            val mid = recent.count { it >= 2.0 && it < 10.0 } * 100 / total
-                            val over10 = recent.count { it >= 10.0 } * 100 / total
-                            val dominant = maxOf(under2, mid, over10)
-                            val band = when (dominant) {
-                                under2 -> "<2x"
-                                mid -> "2–9,99x"
-                                else -> "10x+"
+                                rounds.optDouble(i).takeIf { n -> n.isFinite() && n >= 1.0 }
                             }
-                            val last20 = recent.takeLast(20)
-                            val hitRate2x = if (last20.isEmpty()) 0 else
-                                last20.count { it >= 2.0 } * 100 / last20.size
-                            val lastThree = recent.takeLast(3)
-                            val threeLowInRow = lastThree.size == 3 && lastThree.all { it < 2.0 }
-                            val decision = when {
-                                recent.size < 30 -> "NÃO ENTRAR"
-                                threeLowInRow -> "NÃO ENTRAR"
-                                last20.size == 20 && hitRate2x >= 70 -> "ENTRAR"
-                                else -> "NÃO ENTRAR"
+                            val latest = recent.takeLast(100)
+                            val analysisText: String
+                            val voiceText: String
+
+                            // A previously detected pattern gets one complete intervening round.
+                            // Once that round closes, announce entry for the second round ahead (N+2).
+                            if (pendingEntryCountdown > 0) {
+                                pendingEntryCountdown--
+                                val key = pendingPatternKey
+                                val recheck = if (key == null) null else PatternEngine.analyze(latest, key)
+                                if (recheck == null || !recheck.ready) {
+                                    pendingEntryCountdown = 0
+                                    pendingPatternKey = null
+                                    entryAnnouncedForNextRound = false
+                                    analysisText = "SINAL CANCELADO — padrão perdeu validade. ${recheck?.reason ?: "sem confirmação"}"
+                                    voiceText = "JARVIS. Sinal cancelado. O padrão perdeu validade."
+                                } else if (pendingEntryCountdown == 0) {
+                                    entryAnnouncedForNextRound = true
+                                    analysisText = "ENTRADA CONFIRMADA PARA A PRÓXIMA RODADA (duas à frente da vela-base)\\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)}x\\nPadrão: ${recheck.label}\\nBase: ${recheck.matches} casos; ${recheck.hitRate}% atingiram 1,50x+"
+                                    voiceText = "JARVIS. Entrada confirmada para a próxima rodada, que é duas rodadas à frente da vela-base. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)} vezes. Isso é uma estimativa histórica, não uma garantia."
+                                } else {
+                                    analysisText = "PADRÃO EM CONFIRMAÇÃO — falta uma rodada completa. Entrada prevista para a segunda rodada à frente.\\n${recheck.label}"
+                                    voiceText = "JARVIS. Primeira rodada de espera concluída. Falta uma rodada. A entrada será na segunda rodada à frente."
+                                }
+                            } else if (entryAnnouncedForNextRound) {
+                                val key = pendingPatternKey
+                                val check = if (key == null) null else PatternEngine.analyze(latest, key)
+                                if (check == null || !check.ready) {
+                                    analysisText = "SINAL INVALIDADO — não entrar. O padrão deixou de atender aos critérios."
+                                    voiceText = "JARVIS. Sinal invalidado. Não entrar nesta rodada."
+                                } else {
+                                    analysisText = "RODADA DE ENTRADA OBSERVADA: $value×\\nAlvo estatístico observado: ${String.format(Locale.US, "%.2f", check.target)}x. Confira o resultado real."
+                                    voiceText = "JARVIS. Rodada de entrada observada: $value vezes. Alvo estimado era ${String.format(Locale.US, "%.2f", check.target)} vezes."
+                                }
+                                entryAnnouncedForNextRound = false
+                                pendingPatternKey = null
+                            } else {
+                                val analysis = PatternEngine.analyze(latest)
+                                if (analysis.ready) {
+                                    pendingPatternKey = analysis.key
+                                    pendingEntryCountdown = 1
+                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 1,50x+.\\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
+                                    voiceText = "JARVIS. Padrão identificado: ${analysis.label}. Vou aguardar uma rodada completa. Entrada prevista para a segunda rodada à frente. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)} vezes."
+                                } else {
+                                    analysisText = "AGUARDANDO PADRÃO — ${analysis.reason}.\\nNão há entrada confirmada."
+                                    voiceText = "JARVIS. Sem entrada confirmada. ${analysis.reason}."
+                                }
                             }
-                            val reason = when {
-                                recent.size < 30 -> "amostra insuficiente: preciso de 30 rodadas"
-                                threeLowInRow -> "três resultados recentes abaixo de 2x"
-                                last20.size == 20 && hitRate2x >= 70 -> "14 ou mais das últimas 20 rodadas ficaram em 2x ou mais"
-                                else -> "histórico recente não atingiu o critério estatístico definido"
-                            }
-                            val tip = "$decision — $reason. Isso não prevê a próxima rodada."
-                            updateOverlay("JARVIS • rodada lida: $value×\\nSINAL: $decision\\nMOTIVO: $reason\\nFrequência histórica 2x+ nas últimas 20: $hitRate2x%\\nAnálise estatística, não garantia")
-                            announce("JARVIS. Rodada lida: $value vezes. Sinal: $decision. Motivo: $reason. Atenção: isso não prevê nem garante o próximo resultado.")
+                            val recent20 = latest.takeLast(20)
+                            val hitRate2x = if (recent20.isEmpty()) 0 else recent20.count { it >= 2.0 } * 100 / recent20.size
+                            updateOverlay("JARVIS • rodada lida: $value×\\n$analysisText\\nFrequência 2x+ nas últimas 20: $hitRate2x%\\nEstimativa histórica, sem garantia")
+                            announce(voiceText)
                         }
                     }
                 }
