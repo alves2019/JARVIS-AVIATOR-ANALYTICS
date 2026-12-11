@@ -3,6 +3,7 @@ package com.jarvis.aviatoranalytics
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
@@ -44,10 +45,16 @@ class OverlayCaptureService : Service() {
             return START_NOT_STICKY
         }
         createNotificationChannel()
+        val stopIntent = Intent(this, OverlayCaptureService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            this, 4202, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("JARVIS Scanner ativo")
-            .setContentText("Leitura da tela em andamento. Toque em Parar para encerrar.")
+            .setContentText("Leitura automática da tela em andamento.")
+            .addAction(android.R.drawable.ic_media_pause, "Parar", stopPendingIntent)
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -128,7 +135,7 @@ class OverlayCaptureService : Service() {
     private fun recognize(bitmap: Bitmap) {
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
-                val values = Regex("""(?i)(?<![\\d.])(\\d{1,5}[.,]\\d{1,2})\\s*x""")
+                val values = Regex("""(?i)(?<![\d.])(\d{1,5}[.,]\d{1,2})\s*x""")
                     .findAll(result.text)
                     .map { it.groupValues[1].replace(',', '.') }
                     .distinct()
