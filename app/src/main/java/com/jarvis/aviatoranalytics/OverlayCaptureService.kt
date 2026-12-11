@@ -212,9 +212,10 @@ class OverlayCaptureService : Service() {
                                 val analysis = PatternEngine.analyze(latest)
                                 if (analysis.ready) {
                                     pendingPatternKey = analysis.key
-                                    pendingEntryCountdown = 1
-                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 2,00x+.\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
-                                    voiceText = "JARVIS. Padrão identificado: ${analysis.label}. Vou aguardar uma rodada completa. Entrada prevista para a segunda rodada à frente. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)} vezes."
+                                    pendingEntryCountdown = 0
+                                    entryAnnouncedForNextRound = true
+                                    analysisText = "ENTRADA SINALIZADA PARA A PRÓXIMA VELA — ${analysis.label}\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 2,00x+.\nAlvo estatístico: ${String.format(Locale.US, "%.2f", analysis.target)}x. Resultado não garantido."
+                                    voiceText = "JARVIS. Padrão identificado. Sinal de entrada para a próxima vela. Alvo estatístico: ${String.format(Locale.US, "%.2f", analysis.target)} vezes. Não é garantia de resultado."
                                 } else {
                                     analysisText = "AGUARDANDO PADRÃO — ${analysis.reason}.\nNão há entrada confirmada."
                                     voiceText = "JARVIS. Sem entrada confirmada. ${analysis.reason}."
