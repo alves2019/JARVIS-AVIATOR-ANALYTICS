@@ -202,8 +202,9 @@ class OverlayCaptureService : Service() {
                                     analysisText = "SINAL INVALIDADO — não entrar. O padrão deixou de atender aos critérios."
                                     voiceText = "JARVIS. Sinal invalidado. Não entrar nesta rodada."
                                 } else {
-                                    analysisText = "RODADA DE ENTRADA OBSERVADA: $value×\nAlvo estatístico observado: ${String.format(Locale.US, "%.2f", check.target)}x. Confira o resultado real."
-                                    voiceText = "JARVIS. Rodada de entrada observada: $value vezes. Alvo estimado era ${String.format(Locale.US, "%.2f", check.target)} vezes."
+                                    val paperResult = AutoPilotEngine.settleRound(this, value.toDoubleOrNull() ?: 0.0)
+                                    analysisText = "RODADA PROGRAMADA OBSERVADA: $value×\nAlvo estatístico: ${String.format(Locale.US, "%.2f", check.target)}x.\n$paperResult"
+                                    voiceText = "JARVIS. Rodada programada observada: $value vezes. $paperResult"
                                 }
                                 entryAnnouncedForNextRound = false
                                 pendingPatternKey = null
