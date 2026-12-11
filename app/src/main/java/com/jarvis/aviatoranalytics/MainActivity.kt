@@ -160,6 +160,36 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                             Text("Estratégia simulada por rodada: R$3 com retirada em 2,00x + R$7 com retirada em 1,30x. Total R$10 por rodada; limite diário de perda/lucro R$10. Sem apostas reais.", color = Color.White, fontSize = 10.sp)
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    var observerStatus by remember {
+                        mutableStateOf(
+                            "Aguardando leitura da tela. Ative o serviço JARVIS nas configurações de Acessibilidade."
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("CONFIGURAR RECONHECIMENTO DA TELA") }
+                    OutlinedButton(
+                        onClick = {
+                            val p = context.getSharedPreferences("jarvis_autopilot", Context.MODE_PRIVATE)
+                            val bet = p.getBoolean("observer_bet_found", false)
+                            val cash = p.getBoolean("observer_cashout_found", false)
+                            val labels = p.getString("observer_labels", "").orEmpty()
+                            observerStatus = "Tela: " + p.getString("observer_package", "não identificada") +
+                                "\\nBotão apostar: " + if (bet) "texto detectado" else "não detectado" +
+                                "\\nRetirada: " + if (cash) "texto detectado" else "não detectado" +
+                                "\\nTextos: " + labels.ifBlank { "nenhum texto acessível" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("ATUALIZAR CONTROLES DETECTADOS") }
+                    Text(observerStatus, color = Muted, fontSize = 10.sp)
+                    Text(
+                        "O reconhecimento apenas lê rótulos acessíveis. Não clica nem envia apostas reais; sites podem ocultar controles do Android.",
+                        color = Muted, fontSize = 10.sp
+                    )
                     Spacer(Modifier.height(14.dp))
                     OutlinedTextField(
                         value = entry, onValueChange = { entry = it; error = "" },
