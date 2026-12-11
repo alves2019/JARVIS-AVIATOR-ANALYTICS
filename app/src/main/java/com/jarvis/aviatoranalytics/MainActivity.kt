@@ -87,6 +87,20 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
     val lowPercent = if (rounds.isEmpty()) 0 else (low * 100.0 / rounds.size).roundToInt()
     val lastFive = rounds.takeLast(5)
     val lastFiveAverage = if (lastFive.isEmpty()) 0.0 else lastFive.average()
+    val sample = rounds.takeLast(100)
+    val sampleSize = sample.size
+    val bandLow = sample.count { it < 2.0 }
+    val bandMid = sample.count { it >= 2.0 && it < 10.0 }
+    val bandHigh = sample.count { it >= 10.0 }
+    val pctLow = if (sampleSize == 0) 0 else (bandLow * 100.0 / sampleSize).roundToInt()
+    val pctMid = if (sampleSize == 0) 0 else (bandMid * 100.0 / sampleSize).roundToInt()
+    val pctHigh = if (sampleSize == 0) 0 else (bandHigh * 100.0 / sampleSize).roundToInt()
+    val mostFrequentBand = when {
+        sampleSize == 0 -> "Aguardando histórico"
+        pctLow >= pctMid && pctLow >= pctHigh -> "Abaixo de 2,00x"
+        pctMid >= pctHigh -> "De 2,00x a 9,99x"
+        else -> "10,00x ou mais"
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Gold, background = Navy, surface = Panel,
@@ -169,6 +183,22 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                     Text("Abaixo de 2,00x: $low ($lowPercent%)", color = Color(0xFFFF8585), fontSize = 13.sp)
                     Text("De 2,00x a 9,99x: $medium", color = Gold, fontSize = 13.sp)
                     Text("10,00x ou mais: $high", color = Color(0xFF76D7A5), fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                    Text("ANÁLISE DAS PRÓXIMAS RODADAS", color = Gold, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Faixa mais frequente nas últimas $sampleSize rodadas: $mostFrequentBand", color = Color.White, fontSize = 13.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text("Abaixo de 2,00x: $pctLow%  •  2,00x–9,99x: $pctMid%  •  10,00x+: $pctHigh%", color = Muted, fontSize = 11.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        if (sampleSize < 30) "Amostra pequena: registre pelo menos 30 rodadas para uma leitura histórica mais estável."
+                        else "Base: até 100 rodadas recentes. Frequências históricas não determinam nem garantem o próximo resultado.",
+                        color = Muted, fontSize = 11.sp
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
