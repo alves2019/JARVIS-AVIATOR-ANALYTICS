@@ -150,7 +150,7 @@ class OverlayCaptureService : Service() {
     private fun recognize(bitmap: Bitmap) {
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
-                val values = Regex("""(?i)(?<![\d.])(\d{1,5}[.,]\d{1,2})\s*x""")
+                val values = Regex("""(?i)(?<![\d.,])(\d{1,6}(?:[.,]\d{1,4})?)\s*[x×](?![\p{L}\d])""")
                     .findAll(result.text)
                     .map { it.groupValues[1].replace(',', '.') }
                     .toList()
@@ -189,7 +189,7 @@ class OverlayCaptureService : Service() {
                                     voiceText = "JARVIS. Sinal cancelado. O padrão perdeu validade."
                                 } else if (pendingEntryCountdown == 0) {
                                     entryAnnouncedForNextRound = true
-                                    analysisText = "ENTRADA CONFIRMADA PARA A PRÓXIMA RODADA (duas à frente da vela-base)\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)}x\nPadrão: ${recheck.label}\nBase: ${recheck.matches} casos; ${recheck.hitRate}% atingiram 1,50x+"
+                                    analysisText = "ENTRADA CONFIRMADA PARA A PRÓXIMA RODADA (duas à frente da vela-base)\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)}x\nPadrão: ${recheck.label}\nBase: ${recheck.matches} casos; ${recheck.hitRate}% atingiram 2,00x+"
                                     voiceText = "JARVIS. Entrada confirmada para a próxima rodada, que é duas rodadas à frente da vela-base. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", recheck.target)} vezes. Isso é uma estimativa histórica, não uma garantia."
                                 } else {
                                     analysisText = "PADRÃO EM CONFIRMAÇÃO — falta uma rodada completa. Entrada prevista para a segunda rodada à frente.\n${recheck.label}"
@@ -213,7 +213,7 @@ class OverlayCaptureService : Service() {
                                 if (analysis.ready) {
                                     pendingPatternKey = analysis.key
                                     pendingEntryCountdown = 1
-                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 1,50x+.\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
+                                    analysisText = "PADRÃO IDENTIFICADO — ${analysis.label}\nAguardando uma rodada completa; entrada programada para a segunda rodada à frente.\nHistórico semelhante: ${analysis.matches} casos; ${analysis.hitRate}% chegaram a 2,00x+.\nAlvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)}x"
                                     voiceText = "JARVIS. Padrão identificado: ${analysis.label}. Vou aguardar uma rodada completa. Entrada prevista para a segunda rodada à frente. Alvo histórico estimado: ${String.format(Locale.US, "%.2f", analysis.target)} vezes."
                                 } else {
                                     analysisText = "AGUARDANDO PADRÃO — ${analysis.reason}.\nNão há entrada confirmada."
