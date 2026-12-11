@@ -68,6 +68,8 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
     var ocrText by remember { mutableStateOf("") }
     var ocrStatus by remember { mutableStateOf("Escolha uma captura de tela para ler os multiplicadores.") }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val autopilotPrefs = remember { context.getSharedPreferences("jarvis_autopilot", Context.MODE_PRIVATE) }
+    var autopilotEnabled by remember { mutableStateOf(autopilotPrefs.getBoolean("enabled", true)) }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val serviceIntent = Intent(context, OverlayCaptureService::class.java).apply {
@@ -142,6 +144,22 @@ private fun JarvisScreen(rounds: MutableList<Double>, onSave: () -> Unit) {
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF76D7A5), contentColor = Navy)
                     ) { Text("ATIVAR SCANNER AUTOMÁTICO FLUTUANTE", fontWeight = FontWeight.Bold) }
                     Text("Autorize a sobreposição e a captura de tela quando o Android solicitar.", color = Muted, fontSize = 10.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF182F2A)), shape = RoundedCornerShape(12.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("AUTOPILOTO — MODO SIMULADO", color = Color(0xFF76D7A5), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text("Entrada e retirada virtuais; nenhuma aposta real é enviada.", color = Muted, fontSize = 10.sp)
+                                }
+                                Switch(checked = autopilotEnabled, onCheckedChange = {
+                                    autopilotEnabled = it
+                                    autopilotPrefs.edit().putBoolean("enabled", it).apply()
+                                })
+                            }
+                            Text("Parâmetros: saldo fictício R$100 • entrada R$1 • retirada em 1,50x • limite diário de perda/lucro R$10.", color = Color.White, fontSize = 10.sp)
+                        }
+                    }
                     Spacer(Modifier.height(14.dp))
                     OutlinedTextField(
                         value = entry, onValueChange = { entry = it; error = "" },
